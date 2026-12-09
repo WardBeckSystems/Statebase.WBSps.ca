@@ -13,7 +13,8 @@ impl Plugin for Statebase {
     fn get(&self, path: &str, query: &str) -> Option<RouteResult> {
         (path == "/api/statebase").then(|| {
             let since = qs_int(query, "since", 0)?.max(0) as u64;
-            Ok(json_reply(&crate::get(since)))
+            let wait = qs_int(query, "wait", 0)?.max(0) as u64;
+            Ok(json_reply(&if wait > 0 { crate::get_wait(since, wait) } else { crate::get(since) }))
         })
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {

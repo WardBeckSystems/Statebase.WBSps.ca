@@ -10,6 +10,7 @@
 //!
 //!   GET  /api/statebase            {rev, values: {key: value}}            everything
 //!   GET  /api/statebase?since=n    {rev, values: {key: value | null}}     only what changed after rev n (null: gone)
+//!   GET  /api/statebase?since=n&wait=ms                                  the same, held until something changes (≤ 30 s)
 //!   POST /api/statebase            {key: value | null, …}  (the want)  → {rev}
 //!
 //! Kept in statebase.json beside the log (so a .WBS carries it: /api/settings).
@@ -85,9 +86,29 @@ pub fn get(since: u64) -> Value {
     base().lock().unwrap_or_else(|e| e.into_inner()).get(since)
 }
 
+/// Rung on every change: a long poll waits on it.
+fn bell() -> &'static std::sync::Condvar {
+    static C: OnceLock<std::sync::Condvar> = OnceLock::new();
+    C.get_or_init(std::sync::Condvar::new)
+}
+
+/// A long poll (user, 2026-12-09: "why so many calls"): what changed after `since`, answered as soon as something
+/// does, or after `wait_ms` with nothing (so a window asks once, not twice a second).
+pub fn get_wait(since: u64, wait_ms: u64) -> Value {
+    let mut b = base().lock().unwrap_or_else(|e| e.into_inner());
+    let until = std::time::Instant::now() + std::time::Duration::from_millis(wait_ms.min(30_000));
+    while since > 0 && b.rev() <= since {
+        let left = until.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() { break; }
+        b = bell().wait_timeout(b, left).unwrap_or_else(|e| e.into_inner()).0;
+    }
+    b.get(since)
+}
+
 pub fn want(d: &Map<String, Value>) -> Value {
     let mut b = base().lock().unwrap_or_else(|e| e.into_inner());
     if b.want(d) {
+        bell().notify_all();
         if let Err(e) = std::fs::write(file(), serde_json::to_string_pretty(&b.values()).unwrap_or_default()) {
             wbs_log::warn("statebase", &format!("could not save {}: {e}", file().display()));
         }
