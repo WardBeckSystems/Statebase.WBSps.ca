@@ -1,0 +1,9 @@
+/*! Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio */
+/* STATE-A-BASE (index.ts): four modules wide, the revision and the keys on top, the pipe of changes under them */
+.sb-mod { --rack-units: 4; display: flex; flex-direction: column; gap: 8px; }
+.sb-head { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 6px; padding: 0 8px; }
+.sb-lbl { font: 800 0.6rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.06em; color: var(--wbs-ink, #e6eaee); }
+.sb-rev { display: block; height: 24px; }
+.sb-pipe { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 3px; padding: 0 8px; overflow: hidden; }
+.sb-row { display: grid; grid-template-columns: 4em 1fr; gap: 4px; height: 18px; flex: none; }
+.sb-row > span { display: block; height: 100%; }
