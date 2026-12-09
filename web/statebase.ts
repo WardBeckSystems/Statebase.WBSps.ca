@@ -6,7 +6,7 @@
  *
  * What the user names and picks lives once, in the TAP: every window, every machine the same. The shared keys (SHARED)
  * are still read from this browser's storage, but a write is a WANT sent to the statebase, and the statebase's pipe
- * (GET ?since=rev&wait=25000, a long poll) GETS every change back into each window's storage, then says so (STATE_EVENT, the
+ * (GET ?since=1 on the page's flow, sent by the TAP only when it changes) GETS every change back into each window's storage, then says so (STATE_EVENT, the
  * key in its detail) for the views to draw again. Without the TAP: this browser's own, as before; when the TAP comes,
  * its copy wins, and a key only this browser has is given to it.
  */
@@ -67,7 +67,11 @@ function log(values: Record<string, unknown>, at: number): void {
 async function pull(): Promise<void> {
   try {
     const first = !online;
-    const d = await (await fetch(`${DAEMON}/api/statebase${first ? '' : `?since=${rev}&wait=25000`}`, { cache: 'no-store' })).json() as { rev: number; values: Record<string, unknown> };
+    // one steady target on the page's flow (the TAP sends it only when it changes; since=1 carries the removed keys
+    // as null): no connection of its own (user, 2026-12-09: "no tap for a few seconds": a held long poll took one of
+    // the browser's six connections to the TAP)
+    const d = await (await fetch(`${DAEMON}/api/statebase${first ? '' : '?since=1'}`)).json() as { rev: number; values: Record<string, unknown> };
+    if (!first && d.rev === rev) { online = true; return; }
     online = true;
     if (first) {
       // the TAP's copy wins; what only this browser has is given to it
@@ -78,9 +82,11 @@ async function pull(): Promise<void> {
       }
       if (Object.keys(mine).length) want(mine);
     }
-    if (d.rev !== rev) log(d.values, d.rev);
+    // only what differs from this window's copy (the flow carries the whole list each time it changes)
+    const changed = Object.fromEntries(Object.entries(d.values).filter(([k, v]) => isShared(k) && localStorage.getItem(k) !== (v === null ? null : raw(v))));
+    if (d.rev !== rev) log(changed, d.rev);
     rev = d.rev;
-    apply(d.values);
+    apply(changed);
   } catch {
     online = false;
   }
@@ -96,16 +102,9 @@ export function startStatebase(): void {
     removeRaw.call(this, k);
     if (this === localStorage && !applying && isShared(k)) want({ [k]: null });
   };
-  // a long poll (user, 2026-12-09: "why so many calls"): one request held open, answered when something changes; the
-  // next asked at once. A TAP without the long poll answers straight away: then every 2 s. Hidden: every 10 s.
-  void (async () => {
-    for (;;) {
-      const t0 = Date.now(), was = rev;
-      await pull();
-      const quick = Date.now() - t0 < 1000 && rev === was;
-      if (!online || quick || document.hidden) await new Promise((r) => setTimeout(r, document.hidden ? 10_000 : 2000));
-    }
-  })();
+  // once a second, read from the page's flow (no request of its own while the flow carries it); hidden: every 10 s
+  void pull();
+  window.setInterval(() => { if (!document.hidden || Date.now() % 10_000 < 1000) void pull(); }, 1000);
 }
 
 /** `cb` on a change to a key `test` picks (from the statebase, another window or machine) */
