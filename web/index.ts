@@ -10,7 +10,7 @@ import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { shownFrames } from '../../src/modules/visible-loop';
 import { statebase } from './statebase';
 
-const ROWS = 14;
+const ROWS = 10;
 const COLS = 28;
 
 const short = (v: unknown): string => {
