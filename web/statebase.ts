@@ -6,7 +6,7 @@
  *
  * What the user names and picks lives once, in the TAP: every window, every machine the same. The shared keys (SHARED)
  * are still read from this browser's storage, but a write is a WANT sent to the statebase, and the statebase's pipe
- * (GET ?since=rev, twice a second) GETS every change back into each window's storage, then says so (STATE_EVENT, the
+ * (GET ?since=rev&wait=25000, a long poll) GETS every change back into each window's storage, then says so (STATE_EVENT, the
  * key in its detail) for the views to draw again. Without the TAP: this browser's own, as before; when the TAP comes,
  * its copy wins, and a key only this browser has is given to it.
  */
@@ -67,7 +67,7 @@ function log(values: Record<string, unknown>, at: number): void {
 async function pull(): Promise<void> {
   try {
     const first = !online;
-    const d = await (await fetch(`${DAEMON}/api/statebase${first ? '' : `?since=${rev}`}`, { cache: 'no-store' })).json() as { rev: number; values: Record<string, unknown> };
+    const d = await (await fetch(`${DAEMON}/api/statebase${first ? '' : `?since=${rev}&wait=25000`}`, { cache: 'no-store' })).json() as { rev: number; values: Record<string, unknown> };
     online = true;
     if (first) {
       // the TAP's copy wins; what only this browser has is given to it
@@ -96,8 +96,16 @@ export function startStatebase(): void {
     removeRaw.call(this, k);
     if (this === localStorage && !applying && isShared(k)) want({ [k]: null });
   };
-  void pull();
-  window.setInterval(() => { if (!document.hidden) void pull(); }, 500);
+  // a long poll (user, 2026-12-09: "why so many calls"): one request held open, answered when something changes; the
+  // next asked at once. A TAP without the long poll answers straight away: then every 2 s. Hidden: every 10 s.
+  void (async () => {
+    for (;;) {
+      const t0 = Date.now(), was = rev;
+      await pull();
+      const quick = Date.now() - t0 < 1000 && rev === was;
+      if (!online || quick || document.hidden) await new Promise((r) => setTimeout(r, document.hidden ? 10_000 : 2000));
+    }
+  })();
 }
 
 /** `cb` on a change to a key `test` picks (from the statebase, another window or machine) */
