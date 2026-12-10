@@ -1,4 +1,4 @@
-/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /* STATE-A-BASE (index.ts): four modules wide, the revision and the keys on top, the pipe of changes under them */
 .sb-mod { --rack-units: 4; display: flex; flex-direction: column; gap: 8px; }
 .sb-head { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 6px; padding: 0 8px; }
