@@ -1,0 +1,9 @@
+{
+  "views": [
+    {"view": "statebase", "minModules": 1, "models": ["STATE-A-BASE"], "selectors": {".sb-row": 1}}
+  ],
+  "rust": {"crates": ["wbs-statebase"]},
+  "api": [
+    {"path": "/api/statebase", "keys": ["rev", "values"]}
+  ]
+}

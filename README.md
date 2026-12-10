@@ -23,4 +23,6 @@ It is kept in `statebase.json` beside the Tap's log, so a `.WBS` console file ca
 | `rust/` | the Tap plugin (crate `wbs-statebase`), mounted in the Ward-Beck Audio Tap as `modules/Statebase.WBSps.ca` |
 | `web/` | the XTM's client (`statebase.ts`) and the STATE-A-BASE face (`index.ts`, `statebase.css`), mounted in the XTM as `Statebase.WBSps.ca/` |
 
+Test procedure and link check: [TEST.md](TEST.md).
+
 © 2016 Tony Kuzub. Ward-Beck Systems is a trademark. Usage and permissions: 1@like.audio
