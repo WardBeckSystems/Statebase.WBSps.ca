@@ -92,15 +92,27 @@ async function pull(): Promise<void> {
   }
 }
 
+/** A shared key written here: every other view of this window told at once, as a fader's move shows on every copy of
+ *  its rack (user, 2026-12-10: "colour changes needs to be pushed like fader changes": a tape coloured on one
+ *  monitor's rack stayed the old colour on the others until the TAP's next word). Batched: one event a turn. */
+let local: Set<string> | null = null;
+function tell(k: string): void {
+  if (!local) {
+    local = new Set();
+    queueMicrotask(() => { const keys = [...local!]; local = null; window.dispatchEvent(new CustomEvent(STATE_EVENT, { detail: { keys } })); });
+  }
+  local.add(k);
+}
+
 /** Start: writes of the shared keys become wants, the pipe read twice a second. */
 export function startStatebase(): void {
   Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
     setRaw.call(this, k, v);
-    if (this === localStorage && !applying && isShared(k)) want({ [k]: parse(v) });
+    if (this === localStorage && !applying && isShared(k)) { want({ [k]: parse(v) }); tell(k); }
   };
   Storage.prototype.removeItem = function (this: Storage, k: string) {
     removeRaw.call(this, k);
-    if (this === localStorage && !applying && isShared(k)) want({ [k]: null });
+    if (this === localStorage && !applying && isShared(k)) { want({ [k]: null }); tell(k); }
   };
   // once a second, read from the page's flow (no request of its own while the flow carries it); hidden: every 10 s
   void pull();
