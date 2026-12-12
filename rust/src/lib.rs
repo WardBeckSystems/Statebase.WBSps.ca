@@ -105,6 +105,24 @@ pub fn get_wait(since: u64, wait_ms: u64) -> Value {
     b.get(since)
 }
 
+/// The store as a device (GET /api/plugins): one statebase, its revision and how many keys it holds.
+pub fn devices() -> Vec<wbs_plugin::Device> {
+    vec![device(&base().lock().unwrap_or_else(|e| e.into_inner()))]
+}
+
+fn device(b: &Base) -> wbs_plugin::Device {
+    wbs_plugin::Device {
+        id: "store".into(),
+        label: "STATEBASE".into(),
+        kind: "state-store".into(),
+        on: true,
+        writes: Vec::new(),
+        reads: Vec::new(),
+        endpoints: vec!["/api/statebase#store".into()],
+        extra: json!({"rev": b.rev(), "keys": b.keys.values().filter(|e| !e.value.is_null()).count(), "file": "statebase.json"}),
+    }
+}
+
 pub fn want(d: &Map<String, Value>) -> Value {
     let mut b = base().lock().unwrap_or_else(|e| e.into_inner());
     if b.want(d) {
@@ -119,6 +137,15 @@ pub fn want(d: &Map<String, Value>) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn devices_the_store() {
+        let mut b = Base::new(Map::new());
+        b.want(serde_json::from_str::<Value>(r#"{"a": 1, "b": null}"#).unwrap().as_object().unwrap());
+        let d = device(&b);
+        assert_eq!((d.id.as_str(), d.kind.as_str(), d.extra["keys"].as_u64(), d.extra["rev"].as_u64()), ("store", "state-store", Some(1), Some(2)));
+        assert_eq!(d.endpoints, ["/api/statebase#store"]);
+    }
 
     #[test]
     fn wants_and_gets_down_the_pipe() {

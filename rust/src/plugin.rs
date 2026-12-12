@@ -11,6 +11,9 @@ impl Plugin for Statebase {
     fn name(&self) -> &'static str {
         "statebase"
     }
+    fn devices(&self) -> Vec<wbs_plugin::Device> {
+        crate::devices()
+    }
     fn get(&self, path: &str, query: &str) -> Option<RouteResult> {
         (path == "/api/statebase").then(|| {
             let since = qs_int(query, "since", 0)?.max(0) as u64;
